@@ -24,7 +24,7 @@ The existing Getgems and TON module names are retained as scaffold filenames.
 | [ton_blockchain_metadata.py](nft_risk_analysis/engines/ton_blockchain_metadata.py) | Blockchain, collection, and token identifiers; ownership and transfer history; collection metadata, traits, rarity, royalties, and network fees where available. |
 | [market_context.py](nft_risk_analysis/engines/market_context.py) | Native and payment token prices, BTC, ETH, exchange rates to the reporting currency, NFT market/blockchain/category indices, and market-wide trading activity. |
 | [data_quality.py](nft_risk_analysis/engines/data_quality.py) | Deduplicate and reconcile events, distinguish sales from transfers, and flag suspicious trades and stale data. |
-| [historical_feature_store.py](nft_risk_analysis/engines/historical_feature_store.py) | Store information available at prediction time, including prices in TON and fiat, inventory, and trading networks. |
+| [historical_feature_store.py](nft_risk_analysis/engines/historical_feature_store.py) | Store only information available at prediction time, including prices in native and payment tokens, conversion to the reporting currency, inventory, and trading networks across blockchains. |
 | `demand_analysis.py` (planned) | Active buyers, purchase momentum, valid bid depth and bid-to-ask gaps where available, listing sell-through, and buyer concentration. |
 
 ## Models
@@ -68,8 +68,9 @@ flowchart TD
     Flag suspicious trades and stale data`"]
     D5["`**D5 · Historical feature store**
     Only information available at prediction time
-    Prices in TON and fiat
-    Inventory and trading networks`"]
+    Prices in native and payment tokens
+    Conversion to reporting currency
+    Inventory and trading networks across blockchains`"]
     D6["`**D6 · Demand analysis**
     Active buyers and purchase momentum
     Valid bid depth and bid-to-ask gaps where available
