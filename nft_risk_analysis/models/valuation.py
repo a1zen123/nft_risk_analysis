@@ -23,3 +23,50 @@ def comparable_sales(records, demand, *, currency, metadata_source=None):
             if isfinite(price) and price > 0:
                 sales.append((observed, token, price))
     return sorted(sales), {key: pair[1] for key, pair in metadata.items()}
+
+
+def valuation(records, demand, *, token_id, currency, metadata_source=None,
+              half_life_days=90):
+    """D6 momentum shortens the recency half-life in fast-changing markets.
+
+    Traits are flat mappings. Optional rarity is a percentile in [0, 1].
+    Prices and weights form a discrete distribution for M5.
+    """
+    if not isfinite(half_life_days) or half_life_days <= 0:
+        raise ValueError("Expected a positive half-life")
+    sales, metadata = comparable_sales(records, demand, currency=currency,
+                                       metadata_source=metadata_source)
+    if not sales:
+        raise ValueError("No eligible sales in the requested currency")
+    target = metadata.get(str(token_id), {})
+    traits = target.get("traits") or {}
+    momentum = demand.get("purchase_momentum") or 0
+    decay = half_life_days / (1 + min(abs(momentum), 2))
+    newest = sales[-1][0]
+    samples = []
+    for observed, token, price in sales:
+        other = metadata.get(token, {})
+        age = (newest - observed).total_seconds() / 86400
+        weight = 2 ** (-age / decay)
+        candidate = other.get("traits") or {}
+        if traits:
+            matches = sum(k in candidate and candidate[k] == v for k, v in traits.items())
+            weight *= 1 + matches / len(traits)
+        if target.get("rarity") is not None and other.get("rarity") is not None:
+            distance = abs(fraction(target["rarity"]) - fraction(other["rarity"]))
+            weight /= 1 + distance
+        samples.append((price, weight))
+
+    prices, weights = zip(*sorted(samples))
+    total = sum(weights)
+    cumulative = 0
+    median = prices[-1]
+    for price, weight in zip(prices, weights):
+        cumulative += weight
+        if cumulative >= total / 2:
+            median = price
+            break
+    return {"currency": currency, "as_of": demand["as_of"], "token_id": str(token_id),
+            "chain": demand["chain"], "collection": demand["collection"],
+            "prices": list(prices), "weights": [w / total for w in weights],
+            "median": median, "comparables": len(prices)}
