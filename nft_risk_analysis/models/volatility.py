@@ -45,3 +45,37 @@ def volatility(returns):
     return {"alpha": float(alpha), "beta": float(beta),
             "omega": float((1 - alpha - beta) * scale**2),
             "daily_sigma": float(sigma[-1]), "history": sigma[:-1].tolist()}
+
+
+def garch_lstm(returns, *, seed=0, penalty=1.0):
+    """Experimental fixed-weight LSTM reservoir with ridge-trained output.
+
+    Train only on the historical prefix ending at the forecast cutoff.
+    Each recurrent state predicts the next squared standardized innovation.
+    Refit on expanding prefixes for out-of-sample comparison.
+    """
+    if not np.isfinite(penalty) or penalty <= 0:
+        raise ValueError("Ridge penalty must be positive")
+    result = volatility(returns)
+    x = np.asarray(returns, dtype=float)
+    residuals = (x - x.mean()) / np.asarray(result["history"])
+    rng = np.random.default_rng(seed)
+    units = 8
+    weights = rng.normal(0, 0.35, (4 * units, units + 2))
+    cell = np.zeros(units)
+    hidden = np.zeros(units)
+    states = []
+    for shock in residuals:
+        inputs = np.r_[hidden, shock, abs(shock)]
+        forget, update, output, candidate = np.split(weights @ inputs, 4)
+        cell = expit(forget + 1) * cell + expit(update) * np.tanh(candidate)
+        hidden = expit(output) * np.tanh(cell)
+        states.append(hidden)
+    design = np.asarray(states[:-1])
+    target = residuals[1:] ** 2 - 1
+    coefficients = np.linalg.solve(design.T @ design + penalty * np.eye(units),
+                                   design.T @ target)
+    multiplier = max(0.01, 1 + states[-1] @ coefficients)
+    result["garch_sigma"] = result["daily_sigma"]
+    result["daily_sigma"] = float(result["garch_sigma"] * np.sqrt(multiplier))
+    return result
