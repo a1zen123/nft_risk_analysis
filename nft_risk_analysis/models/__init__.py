@@ -1,1 +1,1 @@
-"""Placeholders for the five risk models; no calculations or fitting logic yet."""
+"""NFT valuation, liquidity, volatility, systemic risk and joint scenarios."""
