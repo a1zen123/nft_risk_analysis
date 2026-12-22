@@ -1,15 +1,36 @@
 # nft_risk_analysis
 
-Scaffold for NFT risk analysis across collections and blockchains. The intended final
+NFT risk analysis across collections and blockchains. The intended final
 outputs are a risk report for each NFT item and a risk report for the portfolio.
 
 ## Current status
 
-Structure only. The five existing data engines, five models, and two report modules
-contain documentation placeholders. The architecture also proposes a sixth data
-engine for demand analysis; its module has not been created yet. Data collection, data cleaning, feature storage,
-model fitting, scenario simulation, and report generation are not implemented.
-There are no dependencies, credentials, API calls, or runnable analysis pipeline yet.
+D1–D4 normalize and audit provider-mapped observations. D6 computes demand features.
+D5 and the report modules are placeholders. Run the synthetic model workflow with Python 3.11+.
+
+```sh
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
+```
+
+[The integration example](tests/test_models.py) passes D4 records and a matching D6
+snapshot into M1 and M2. Use one market provider and one cutoff per collection.
+Supply full order histories with stable order IDs, individual sale prices in one
+currency, and optional D2 token metadata with flat traits and percentile rarity.
+M1 uses heuristic similarity and recency weights. M2 estimates incidence for new
+listings, treating cancellations as competing exits and open listings as censored.
+
+For M3 and M4 supply aligned, gap-free daily log returns through that same cutoff.
+Use collection prices in payment tokens and FX rates in reporting units per token.
+M3 fits GARCH and offers an experimental fixed-weight LSTM with a trained ridge
+readout. M4 estimates rolling dependence, next-day downside frequencies and a stress
+regime. M5 uses the latest correlation matrix and constant daily volatility.
+Sale timing and comparable draws are independent across items conditional on inputs.
+A stress multiplier above one increases volatility in stress regimes.
+Day zero indicates unsold inventory. Only sales incur fees and slippage.
+All items share scenario indices, so each portfolio loss is the sum of same-index
+item losses. Synthetic tests check implementation behavior. Forecast accuracy
+requires out-of-sample evaluation on market data.
 
 ## Data engines
 
@@ -18,24 +39,24 @@ feature store, and a demand analysis engine. The demand engine derives indicator
 from the feature store and supplies them to the valuation and liquidity models.
 The existing Getgems and TON module names are retained as scaffold filenames.
 
-| Module | Planned responsibility |
+| Module | Responsibility |
 | --- | --- |
 | [getgems_market_history.py](nft_risk_analysis/engines/getgems_market_history.py) | NFT sales, floor prices, and volume history; listings, bids, cancellations, and unsold items where available. Suggested sources: CoinMarketCap's NFT section, NFT Price Floor, and CryptoSlam. |
 | [ton_blockchain_metadata.py](nft_risk_analysis/engines/ton_blockchain_metadata.py) | Blockchain, collection, and token identifiers; ownership and transfer history; collection metadata, traits, rarity, royalties, and network fees where available. |
 | [market_context.py](nft_risk_analysis/engines/market_context.py) | Native and payment token prices, BTC, ETH, exchange rates to the reporting currency, NFT market/blockchain/category indices, and market-wide trading activity. |
 | [data_quality.py](nft_risk_analysis/engines/data_quality.py) | Deduplicate and reconcile events, distinguish sales from transfers, and flag suspicious trades and stale data. |
 | [historical_feature_store.py](nft_risk_analysis/engines/historical_feature_store.py) | Store only information available at prediction time, including prices in native and payment tokens, conversion to the reporting currency, inventory, and trading networks across blockchains. |
-| `demand_analysis.py` (planned) | Active buyers, purchase momentum, valid bid depth and bid-to-ask gaps where available, listing sell-through, and buyer concentration. |
+| [demand_analysis.py](nft_risk_analysis/engines/demand_analysis.py) | Active buyers, purchase momentum, valid bid depth and bid-to-ask gaps where available, listing sell-through, and buyer concentration. |
 
 ## Models
 
 The joint scenario engine in the draft architecture is the fifth model.
 
-| Module | Planned responsibility |
+| Module | Responsibility |
 | --- | --- |
 | [valuation.py](nft_risk_analysis/models/valuation.py) | Comparable sales, traits, rarity, and the predicted sale-price distribution. |
 | [liquidity.py](nft_risk_analysis/models/liquidity.py) | Probability of selling within a horizon, time to sale, and unsold inventory. |
-| [volatility.py](nft_risk_analysis/models/volatility.py) | Collection and TON return volatility; planned GARCH baseline and GARCH-LSTM challenger. |
+| [volatility.py](nft_risk_analysis/models/volatility.py) | Collection and TON return volatility; GARCH baseline and GARCH-LSTM challenger. |
 | [systemic_risk.py](nft_risk_analysis/models/systemic_risk.py) | Changing market dependencies, tail spillovers, and stress regimes. |
 | [joint_scenario.py](nft_risk_analysis/models/joint_scenario.py) | Combine price changes, sale timing, TON exposure, fees, slippage, correlated shocks, no-sale outcomes, and inventory markdowns. |
 
