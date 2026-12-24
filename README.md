@@ -6,7 +6,7 @@ outputs are a risk report for each NFT item and a risk report for the portfolio.
 ## Current status
 
 D1–D4 normalize and audit provider-mapped observations. D6 computes demand features.
-D5 and the report modules are placeholders. Run the synthetic model workflow with Python 3.11+.
+D5 remains a placeholder. R1 and R2 summarize joint M5 scenarios. Run the synthetic model workflow with Python 3.11+.
 
 ```sh
 python -m pip install -r requirements.txt
@@ -155,10 +155,31 @@ flowchart TD
 
 ## Final reports
 
-| Output module | Planned contents |
+| Output module | Contents |
 | --- | --- |
 | [item_risk_report.py](nft_risk_analysis/reports/item_risk_report.py) | Item identity, reporting horizon and currency, probability of loss, VaR, expected shortfall, probability of sale, capital locked, and uncertainty. |
 | [portfolio_risk_report.py](nft_risk_analysis/reports/portfolio_risk_report.py) | Portfolio probability of loss, VaR, expected shortfall, sale and liquidity outcomes, capital locked, concentration, and uncertainty using joint scenarios. |
+
+Use one M5 result for both reports so each scenario index refers to the same market path.
+
+```python
+from nft_risk_analysis.reports import item_risk_report, portfolio_risk_report
+
+# scenarios is the dictionary returned by joint_scenarios(...)
+items = [item_risk_report(scenarios, key) for key in scenarios["items"]]
+portfolio = portfolio_risk_report(scenarios, portfolio_id="demo", confidence=0.95)
+```
+
+Both functions return dictionaries in the M5 reporting currency. Positive losses
+mean the ending value fell below the starting mark. VaR defaults to the empirical
+95th percentile. Expected shortfall averages the worst 5% of equally weighted
+outcomes, using a fractional observation at the boundary when necessary.
+Capital locked is the marked value of unsold inventory after markdown.
+Mean sale time conditions on a sale. R2 checks aligned totals and measures
+concentration as the sum of squared initial holding weights (HHI).
+The 95% Wilson intervals and mean loss standard error describe Monte Carlo
+sampling uncertainty given the model assumptions. A single scenario gives
+an undefined standard error, represented as Python `None`.
 
 The analysis ends at these reports. Operational controls, decision policies, and
 trade execution are outside this repository's current scope.
