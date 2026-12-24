@@ -33,7 +33,16 @@ def portfolio_risk_report(scenarios, *, portfolio_id=None, confidence=0.95):
         actual = vector(portfolio[field], size)
         if not np.allclose(actual, expected, rtol=1e-9, atol=start * 1e-12):
             raise ValueError(f"Portfolio {field} differs from aligned item outcomes")
+    weights = {key: mark / start for key, mark in marks.items()}
+    concentration = sum(weight**2 for weight in weights.values())
     return {
+        "initial_weights": weights,
+        "largest_holding_weight": max(weights.values()),
+        "holding_hhi": concentration,
+        "effective_holdings": 1 / concentration,
+        "capital_locked_p95": float(np.quantile(locked, 0.95, method="inverted_cdf")),
+        "all_sold_interval_95": probability_interval(sold == len(items)),
+        "none_sold_interval_95": probability_interval(sold == 0),
         **header(scenarios),
         "portfolio_id": portfolio_id,
         "holdings": len(items),
