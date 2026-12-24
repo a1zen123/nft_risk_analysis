@@ -99,7 +99,9 @@ def joint_scenarios(holdings, volatilities, systemic, *, reporting_currency,
         total += ending
         locked += inventory
         initial += start
-        items[key] = {"sale_day": days.tolist(), "cash": proceeds.tolist(),
+        items[key] = {"chain": identity[0], "collection": identity[1],
+                      "token_id": identity[2], "initial_value": start,
+                      "sale_day": days.tolist(), "cash": proceeds.tolist(),
                       "inventory": inventory.tolist(), "loss": (start - ending).tolist()}
     return {"as_of": reference["as_of"], "horizon_days": horizon,
             "currency": reporting_currency, "items": items,
