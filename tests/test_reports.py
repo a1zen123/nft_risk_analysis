@@ -4,6 +4,7 @@ import json
 import unittest
 
 from nft_risk_analysis.reports.item_risk_report import item_risk_report
+from nft_risk_analysis.reports.portfolio_risk_report import portfolio_risk_report
 
 
 def fixture():
@@ -49,3 +50,31 @@ class ItemReport(unittest.TestCase):
         data["items"]["a"]["sale_day"][0] = 9
         with self.assertRaises(ValueError):
             item_risk_report(data, "a")
+
+
+class PortfolioReport(unittest.TestCase):
+    def test_offsetting_paths_and_weights(self):
+        report = portfolio_risk_report(fixture(), portfolio_id="demo")
+        self.assertEqual(report["var"], 0)
+        self.assertEqual(report["expected_shortfall"], 0)
+        self.assertEqual(report["initial_weights"], {"a": 0.25, "b": 0.75})
+        self.assertEqual(report["holding_hhi"], 0.625)
+        self.assertEqual(report["probability_all_sold"], 0)
+        self.assertEqual(report["probability_none_sold"], 0)
+        self.assertEqual(report["mean_items_sold"], 1)
+        self.assertEqual(report["capital_locked_p95"], 30)
+        json.dumps(report, allow_nan=False)
+
+    def test_reject_unaligned_paths(self):
+        data = fixture()
+        for values in data["items"]["b"].values():
+            values.reverse()
+        with self.assertRaises(ValueError):
+            portfolio_risk_report(data)
+
+    def test_reject_missing_and_nonfinite_observations(self):
+        for loss in ([1], [float("nan")] * 4):
+            data = fixture()
+            data["portfolio"]["loss"] = loss
+            with self.assertRaises(ValueError):
+                portfolio_risk_report(data)

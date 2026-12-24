@@ -14,6 +14,8 @@ from nft_risk_analysis.models.liquidity import liquidity
 from nft_risk_analysis.models.volatility import volatility, garch_lstm, log_returns
 from nft_risk_analysis.models.systemic_risk import systemic_risk
 from nft_risk_analysis.models.joint_scenario import joint_scenarios
+from nft_risk_analysis.reports.item_risk_report import item_risk_report
+from nft_risk_analysis.reports.portfolio_risk_report import portfolio_risk_report
 
 
 class ModelFlow(unittest.TestCase):
@@ -91,3 +93,8 @@ class ModelFlow(unittest.TestCase):
                                  reporting_currency="USD", simulations=1, seed=1)
         self.assertAlmostEqual(result["portfolio"]["loss"][0], 19.5)
         self.assertAlmostEqual(result["portfolio"]["inventory"][0], 40)
+        report = portfolio_risk_report(result)
+        self.assertAlmostEqual(report["expected_shortfall"], 19.5)
+        self.assertAlmostEqual(report["mean_capital_locked"], 40)
+        self.assertEqual(item_risk_report(result, "a")["token_id"], "a")
+        self.assertEqual(item_risk_report(result, "b")["probability_of_sale"], 0)
