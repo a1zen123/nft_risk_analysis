@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from ._metrics import header, loss_metrics, vector
+from ._metrics import header, loss_metrics, probability_interval, vector
 
 
 def item_vectors(item, horizon, size=None):
@@ -34,6 +34,7 @@ def item_risk_report(scenarios, item_id, *, confidence=0.95):
         **{key: item[key] for key in ("chain", "collection", "token_id") if key in item},
         "initial_value": initial,
         **loss_metrics(loss, confidence),
+        "sale_probability_interval_95": probability_interval(sold),
         "probability_of_sale": float(sold.mean()),
         "mean_days_if_sold": float(days[sold].mean()) if sold.any() else None,
         "mean_cash": float(cash.mean()),

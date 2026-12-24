@@ -24,7 +24,11 @@ def loss_metrics(loss, confidence):
     remainder = float(tail - whole)
     var = float(ordered[whole])
     shortfall = (float(ordered[:whole].sum()) + remainder * var) / float(tail)
+    standard_deviation = float(ordered.std(ddof=1)) if len(ordered) > 1 else None
     return {
+        "loss_std": standard_deviation,
+        "mean_loss_se": standard_deviation / len(ordered)**0.5 if standard_deviation is not None else None,
+        "loss_probability_interval_95": probability_interval(ordered > 0),
         "scenarios": len(ordered),
         "confidence": float(confidence),
         "probability_of_loss": float(np.mean(ordered > 0)),
@@ -36,3 +40,14 @@ def loss_metrics(loss, confidence):
 
 def header(scenarios):
     return {key: scenarios[key] for key in ("as_of", "horizon_days", "currency")}
+
+
+def probability_interval(events):
+    """95% Wilson interval for a simulated binary event under IID draws."""
+    z = 1.959963984540054
+    n = len(events)
+    p = float(np.mean(events))
+    denominator = 1 + z**2 / n
+    center = (p + z**2 / (2 * n)) / denominator
+    width = z * (p * (1 - p) / n + z**2 / (4 * n**2))**0.5 / denominator
+    return [max(0.0, center - width), min(1.0, center + width)]
